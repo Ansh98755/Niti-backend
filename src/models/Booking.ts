@@ -1,0 +1,31 @@
+import { Schema, model, Document, Types } from 'mongoose';
+
+export interface IBooking extends Document { 
+    therapistId: Types.ObjectId; 
+    customerId: string;
+    therapistName: string;
+    customerName: string;
+    charge: number;
+    companyCut: number;
+    therapistCut: number;
+    meetTime: Date;
+    meetLink: string;
+    createdAt: Date; 
+}
+
+const BookingSchema = new Schema({ 
+    therapistId: { type: Schema.Types.ObjectId, ref: 'Therapist', required: true }, 
+    customerId: { type: String, required: true },
+    therapistName: { type: String, required: true },
+    customerName: { type: String, required: true },
+    charge: { type: Number, required: true },
+    companyCut: { type: Number, required: true },
+    therapistCut: { type: Number, required: true },
+    meetTime: { type: Date, required: true },
+    meetLink: { type: String, required: true }, 
+    createdAt: { type: Date, default: Date.now } 
+});
+
+BookingSchema.index({ therapistId: 1, meetTime: 1 });
+
+export const Booking = model<IBooking>('Booking', BookingSchema);
