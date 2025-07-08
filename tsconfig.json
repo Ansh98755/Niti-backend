@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+  "target": "es2016",
+  "module": "CommonJS",
+  "sourceMap": true,
+  "outDir": "./dist",
+  "rootDir": "./src",
+  "resolveJsonModule": true,
+  "esModuleInterop": true,
+  "forceConsistentCasingInFileNames": true,
+  "strict": true,
+  "skipLibCheck": true
+  }
+}
