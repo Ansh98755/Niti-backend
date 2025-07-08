@@ -2,7 +2,7 @@ import { Schema, model, Document, Types } from 'mongoose';
 
 export interface IBooking extends Document { 
     therapistId: Types.ObjectId; 
-    customerId: string;
+    customerId: Types.ObjectId;
     therapistName: string;
     customerName: string;
     charge: number;
@@ -15,7 +15,7 @@ export interface IBooking extends Document {
 
 const BookingSchema = new Schema({ 
     therapistId: { type: Schema.Types.ObjectId, ref: 'Therapist', required: true }, 
-    customerId: { type: String, required: true },
+    customerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     therapistName: { type: String, required: true },
     customerName: { type: String, required: true },
     charge: { type: Number, required: true },
