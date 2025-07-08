@@ -2,6 +2,7 @@ import { Schema, model, Document } from 'mongoose';
 
 export interface ITherapist extends Document {
     username: string;
+    fullname: string;
     password: string;
     name: string; 
     gender: string;
@@ -18,6 +19,7 @@ export interface ITherapist extends Document {
 
 const TherapistSchema = new Schema({ 
     username: { type: String, required: true, unique: true },
+    fullname: { type: String, required: true },
     password: { type: String, required: true },
     name: { type: String, required: true },
     gender: { type: String, required: true },
