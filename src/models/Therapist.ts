@@ -1,0 +1,35 @@
+import { Schema, model, Document } from 'mongoose';
+
+export interface ITherapist extends Document {
+    username: string;
+    password: string;
+    name: string; 
+    gender: string;
+    pictureUrl: string; 
+    experience: number; 
+    expertise: string[];
+    languages: string[];
+    qualifications: string[];
+    charge: number; 
+    companyCut: number;
+    availability: Map<string, string[]>;
+    joinedAt: Date; 
+}
+
+const TherapistSchema = new Schema({ 
+    username: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    name: { type: String, required: true },
+    gender: { type: String, required: true },
+    pictureUrl: { type: String }, 
+    experience: { type: Number, required: true }, 
+    expertise: [{ type: String, required: true }],
+    languages: [{ type: String, required: true }],
+    qualifications: [{ type: String, required: true }], 
+    charge: { type: Number, required: true }, 
+    companyCut: { type: Number, required: true }, 
+    availability: { type: Map, of: [String], required: true }, 
+    joinedAt: { type: Date, default: Date.now } 
+});
+
+export const Therapist = model<ITherapist>('Therapist', TherapistSchema);
