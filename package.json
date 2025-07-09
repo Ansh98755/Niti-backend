@@ -21,6 +21,7 @@
     "mysql2": "^3.14.1"
   },
   "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
     "@types/express-handlebars": "^5.3.1",
     "@types/node": "^24.0.4",
     "nodemon": "^3.1.9",
