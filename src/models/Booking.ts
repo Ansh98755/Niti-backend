@@ -10,6 +10,7 @@ export interface IBooking extends Document {
     therapistCut: number;
     meetTime: Date;
     meetLink: string;
+    finished: boolean;
     createdAt: Date; 
 }
 
@@ -22,7 +23,8 @@ const BookingSchema = new Schema({
     companyCut: { type: Number, required: true },
     therapistCut: { type: Number, required: true },
     meetTime: { type: Date, required: true },
-    meetLink: { type: String, required: true }, 
+    meetLink: { type: String, required: true },
+    finished: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now } 
 });
 

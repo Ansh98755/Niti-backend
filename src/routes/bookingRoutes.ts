@@ -1,8 +1,7 @@
 import { Router } from "express";
-import { createBooking, listBookings, getBooking } from "../controllers/bookingController";
+import { createBooking, finishBooking } from "../controllers/bookingController";
 
 const router = Router();
 router.post("/createBooking", createBooking);
-router.get("/bookings", listBookings); // ?doctorId=... or ?customerId=...
-router.get("/booking/:id", getBooking);
+router.get("/finishBooking/:id", finishBooking);
 export default router;
