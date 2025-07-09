@@ -44,24 +44,19 @@ export const createBooking = async (req: Request, res: Response) => {
     }
 };
 
-export const listBookings = async (req: Request, res: Response) => {
-    const { therapistId, customerId } = req.query;
-    if (!therapistId && !customerId) {
-        return res.status(400).json({ error: "therapistId or customerId required" });
+export const finishBooking = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  try {
+    const booking = await Booking.findByIdAndUpdate(
+      id,
+      { finished: true },
+      { new: true }
+    );
+    if (!booking) {
+      return res.status(404).json({ error: "Booking not found" });
     }
-    const filter: any = {};
-    if (therapistId) filter.therapistId = therapistId;
-    if (customerId) filter.customerId = customerId;
-    const bookings = await Booking.find(filter).sort({ meetTime: 1 });
-    return res.json(bookings);
-};
-
-export const getBooking = async (req: Request, res: Response) => {
-    const { id } = req.params;
-    const booking = await Booking.findById(id)
-        .populate('therapistId', 'name expertise pictureUrl')
-        .populate('customerId', 'fullName email phoneNumber')
-        .lean();
-    if (!booking) return res.status(404).json({ error: "Booking not found" });
-    return res.json(booking);
+    return res.json({ message: "Booking marked as finished", booking });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
 };
