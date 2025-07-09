@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { Booking } from '../models/Booking';
 import { Therapist } from '../models/Therapist';
 import { User } from '../models/User';
-import { generateMeetLink } from '../utils/meetLink';
+import { getAvailableMeetLink, releaseMeetLink } from '../utils/meetLink';
 
 export const createBooking = async (req: Request, res: Response) => {
     const { therapistId, customerId, date, time } = req.body;
@@ -25,7 +25,10 @@ export const createBooking = async (req: Request, res: Response) => {
         if (conflict) {
             return res.status(400).json({ error: 'Slot already booked' });
         }
-        const meetLink = generateMeetLink();
+        const meetLink = getAvailableMeetLink();
+        if (!meetLink) {
+            return res.status(503).json({ error: "No available meet links. Please try again later." });
+        }
         const booking = await Booking.create({
             therapistId,
             customerId,
@@ -55,8 +58,19 @@ export const finishBooking = async (req: Request, res: Response) => {
     if (!booking) {
       return res.status(404).json({ error: "Booking not found" });
     }
+    releaseMeetLink(booking.meetLink);
     return res.json({ message: "Booking marked as finished", booking });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
+};
+
+export const getBooking = async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const booking = await Booking.findById(id)
+        .populate('therapistId', 'name expertise pictureUrl')
+        .populate('customerId', 'fullName email phoneNumber')
+        .lean();
+    if (!booking) return res.status(404).json({ error: "Booking not found" });
+    return res.json(booking);
 };
