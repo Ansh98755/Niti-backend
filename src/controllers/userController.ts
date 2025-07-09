@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { User } from "../models/User";
 import { Booking } from "../models/Booking";
+import bcrypt from "bcrypt";
 
 export const createUser = async (req: Request, res: Response) => {
   try {
@@ -19,14 +20,14 @@ export const createUser = async (req: Request, res: Response) => {
       pictureUrl,
       language
     } = req.body;
-
+    const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
       userId,
       fullName,
       userName,
       phoneNumber,
       email,
-      password,
+      password: hashedPassword,
       DOB,
       ageGroup,
       gender,
@@ -121,3 +122,20 @@ export const updateProfile = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err.message });
   }
 };
+
+export const updateFeeling = async (req: Request, res: Response) => {
+  const { userId } = req.params;
+  const { feeling } = req.body;
+  try {
+    const user = await User.findOneAndUpdate(
+      { userId },
+      { $set: { feeling } },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ error: "User not found" });
+    return res.json({ message: "Feeling updated successfully", user });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+
