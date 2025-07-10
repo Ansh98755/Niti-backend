@@ -3,11 +3,13 @@ import bodyParser from "body-parser";
 import therapistRoutes from "./routes/therapistRoutes";
 import bookingRoutes from "./routes/bookingRoutes";
 import postRoutes from "./routes/postRoutes";
-import { connectDB } from "./config/db";
+import { connectCassandraDB } from "./config/cassandra";
+import { connectMongoDB } from "./config/mongo";
 import dotenv from "dotenv";
 
 dotenv.config();
-connectDB();
+connectMongoDB();
+connectCassandraDB();
 
 const app = express();
 app.use(bodyParser.json());
