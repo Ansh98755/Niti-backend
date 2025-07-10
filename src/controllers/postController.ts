@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import { Post } from "../models/Post";
+import { connectCassandraDB } from "../config/cassandra";
+import { Reaction } from "../models/Reaction";
 
-// Create a new post
 export const createPost = async (req: Request, res: Response) => {
   try {
     const { title, body, topics, hashtags, posterId, isAdminPost, commentsEnabled } = req.body;
@@ -22,7 +23,6 @@ export const createPost = async (req: Request, res: Response) => {
   }
 };
 
-// Share a post (creates a new post referencing the original)
 export const sharePost = async (req: Request, res: Response) => {
   try {
     const { postId, posterId } = req.body;
@@ -51,13 +51,21 @@ export const addComment = async (req: Request, res: Response) => {
   try {
     const { postId } = req.params;
     const { userId, comment } = req.body;
+
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ error: "Post not found" });
     if (!post.commentsEnabled) return res.status(403).json({ error: "Comments are disabled for this post" });
 
-    post.comments.push({ userId, comment, createdAt: new Date() });
-    await post.save();
-    return res.status(201).json(post.comments);
+    const query = `INSERT INTO comments (post_id, user_id, comment_text) VALUES (?, ?, ?)`;
+    const values = [postId, userId, comment];
+    const client = await connectCassandraDB();
+    const response = await client.execute(query, values, { prepare: true });
+
+    if (!response) {
+      return res.status(400).json({ error: "Failed to add comment" });
+    } else {
+      return res.status(200).json({ message: "Comment added successfully" });
+    }
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
@@ -66,20 +74,26 @@ export const addComment = async (req: Request, res: Response) => {
 export const addReaction = async (req: Request, res: Response) => {
   try {
     const { postId } = req.params;
-    const { userId, type } = req.body; // e.g. 'like', 'love', etc.
+    const { userId, reaction } = req.body;
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ error: "Post not found" });
-
-    // Check if the user has already reacted
-    const existingReaction = post.reactions.find(r => r.userId === userId);
-    if (existingReaction) {
-      existingReaction.type = type; // Update reaction type
-    } else {
-      post.reactions.push({ userId, type });
+    if (!["Support", "Like"].includes(reaction)) {
+      return res.status(400).json({ error: "Invalid reaction type" });
     }
-    
-    await post.save();
-    return res.status(200).json(post.reactions);
+    const existingReaction = await Reaction.findOne({ userId, postId });
+    if (existingReaction) {
+      existingReaction.reaction = reaction;
+      existingReaction.updatedAt = new Date();
+      await existingReaction.save();
+      return res.status(200).json({ message: "Reaction updated successfully" });
+    }
+    const newReaction = await Reaction.create({
+      userId,
+      postId,
+      reaction,
+      updatedAt: new Date()
+    });
+    return res.status(201).json(newReaction);
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
@@ -91,6 +105,33 @@ export const getPost = async (req: Request, res: Response) => {
     const post = await Post.findById(id);
     if (!post) return res.status(404).json({ error: "Post not found" });
     return res.status(200).json(post);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+
+export const getComments = async (req: Request, res: Response) => {
+  try {
+    const { postId } = req.params;
+    const query = `SELECT * FROM comments WHERE post_id = ?`;
+    const client = await connectCassandraDB();
+    const response = await client.execute(query, [postId], { prepare: true });
+
+    if (response.rowLength === 0) {
+      return res.status(404).json({ error: "No comments found for this post" });
+    }
+
+    return res.status(200).json(response.rows);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+
+export const getReactions = async (req: Request, res: Response) => {
+  try {
+    const { postId } = req.params;
+    const reactions = await Reaction.find({ postId });
+    return res.status(200).json(reactions);
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
