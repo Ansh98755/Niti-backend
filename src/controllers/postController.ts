@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { Post } from "../models/Post";
 import { connectCassandraDB } from "../config/cassandra";
 import { Reaction } from "../models/Reaction";
+import Comment from "../models/Comments";
 
 export const createPost = async (req: Request, res: Response) => {
   try {
@@ -105,7 +106,7 @@ export const addReaction = async (req: Request, res: Response) => {
       userId,
       postId,
       reaction,
-      updatedAt: new Date()
+      updatedAt: new Date(),
     });
     return res.status(201).json(newReaction);
   } catch (err: any) {
@@ -150,3 +151,66 @@ export const getReactions = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err.message });
   }
 };
+
+export const createComment = async (req: Request, res: Response) => {
+  try {
+    const { post_id, user_id, comment_text } = req.body;
+    const reactions = await Comment.create({
+      post_id: post_id,
+      user_id: user_id,
+      comment_text: comment_text,
+    });
+    return res.status(200).json(reactions);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+
+export const getComment = async (req: Request, res: Response) => {
+  try {
+    const data = req.body;
+    let query: any = {};
+    if (data.post_id) query.post_id = data.post_id;
+    if (data.user_id) query.user_id = data.user_id;
+    if (data._id) query._id = data._id;
+
+    const get_comment = Comment.find(query, {
+      comment_id: 1,
+      edited_at: 1,
+    })
+      .limit(10)
+      .skip(data.page || 0);
+    return res.status(200).json(get_comment);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+export const updateComment = async (req: Request, res: Response) => {
+  try {
+    const data = req.body;
+
+    const updateComment = Comment.findByIdAndUpdate({ _id: data._id });
+    if (updateComment) {
+      return res.status(200).json(updateComment);
+    } else {
+      return res.status(400).json(updateComment);
+    }
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+export const deleteComment = async (req: Request, res: Response) => {
+  try {
+    const data = req.body;
+
+    const updateComment = Comment.findByIdAndDelete({ _id: data._id });
+    if (updateComment) {
+      return res.status(200).json(updateComment);
+    } else {
+      return res.status(400).json(updateComment);
+    }
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+ 
