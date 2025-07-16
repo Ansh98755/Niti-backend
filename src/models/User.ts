@@ -14,6 +14,7 @@ export interface IUser extends Document {
     maritalStatus: string;
     pictureUrl?: string;
     language: string[];
+    createdAt: Date;
 }
 
 const UserSchema = new Schema<IUser>({
@@ -29,7 +30,8 @@ const UserSchema = new Schema<IUser>({
     profession: { type: String, required: true },
     maritalStatus: { type: String, required: true },
     pictureUrl: { type: String },
-    language: { type: [String], default: [] }
+    language: { type: [String], default: [] },
+    createdAt: { type: Date, default: Date.now }
 });
 
 export const User = model<IUser>("User", UserSchema);

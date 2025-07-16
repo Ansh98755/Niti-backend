@@ -3,6 +3,9 @@ import { Request, Response } from "express";
 import { Otp } from "../models/Otp";
 import { Therapist } from "../models/Therapist";
 import { User } from "../models/User";
+import { sendOtp } from "../utils/sendOtp";
+import dotenv from "dotenv";
+dotenv.config();
 
 // USER LOGIN (username/password or OTP)
 export const userLogin = async (req: Request, res: Response) => {
@@ -32,10 +35,13 @@ export const userLogin = async (req: Request, res: Response) => {
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
       await Otp.create({ phoneNumber, otp, createdAt: new Date() });
 
-      // Send OTP (replace with your SMS provider)
-      // await axios.post("https://www.fast2sms.com/dev/bulkV2", { ... });
-
-      return res.json({ message: "OTP sent successfully" });
+      // Send OTP using Fast2SMS
+      try {
+        await sendOtp(phoneNumber, otp, process.env.FAST2SMS_API_KEY!);
+        return res.json({ message: "OTP sent successfully" });
+      } catch (err: any) {
+        return res.status(500).json({ error: "Failed to send OTP" });
+      }
     } else {
       return res.status(400).json({ error: "Invalid login type or missing credentials" });
     }
@@ -44,8 +50,24 @@ export const userLogin = async (req: Request, res: Response) => {
   }
 };
 
-// USER OTP VERIFY
-export const userVerifyOtp = async (req: Request, res: Response) => {
+export const adminLogin = async (req: Request, res: Response) => {
+  const { username, password } = req.body;
+  try {
+    const adminUsername = process.env.ADMIN_USERNAME;
+    const adminPassword = process.env.ADMIN_PASSWORD; 
+    if (!adminUsername || !adminPassword) {
+      return res.status(500).json({ error: "Admin credentials not configured" });
+    }
+    if (username !== adminUsername || password !== adminPassword) {
+      return res.status(401).json({ error: "Invalid admin credentials" });
+    }
+    return res.json({ message: "Admin login successful" });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+};
+
+export const verifyOtp = async (req: Request, res: Response) => {
   const { phoneNumber, otp } = req.body;
   try {
     const record = await Otp.findOne({ phoneNumber });
@@ -67,7 +89,6 @@ export const userVerifyOtp = async (req: Request, res: Response) => {
   }
 };
 
-// THERAPIST LOGIN (username/password only)
 export const therapistLogin = async (req: Request, res: Response) => {
   const { username, password } = req.body;
   try {

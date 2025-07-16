@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { Therapist } from "../models/Therapist";
 import { Booking } from "../models/Booking";
 import dayjs from "dayjs";
+import bcrypt from "bcrypt";
 
 export const createTherapist = async (req: Request, res: Response) => {
   const {
@@ -20,10 +21,11 @@ export const createTherapist = async (req: Request, res: Response) => {
     availability
   } = req.body;
   try {
+    const hashedPassword = await bcrypt.hash(password, 10);
     const doc = await Therapist.create({
       username,
       fullname,
-      password,
+      password: hashedPassword,
       name,
       gender,
       pictureUrl,
