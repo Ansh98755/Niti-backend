@@ -17,7 +17,8 @@ export const userLogin = async (req: Request, res: Response) => {
       if (!user) return res.status(404).json({ error: "User not found" });
 
       const passwordMatch = await bcrypt.compare(password, user.password);
-      if (!passwordMatch) return res.status(401).json({ error: "Incorrect password" });
+      if (!passwordMatch)
+        return res.status(401).json({ error: "Incorrect password" });
 
       return res.json({
         message: "Login successful",
@@ -43,7 +44,9 @@ export const userLogin = async (req: Request, res: Response) => {
         return res.status(500).json({ error: "Failed to send OTP" });
       }
     } else {
-      return res.status(400).json({ error: "Invalid login type or missing credentials" });
+      return res
+        .status(400)
+        .json({ error: "Invalid login type or missing credentials" });
     }
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -54,9 +57,11 @@ export const adminLogin = async (req: Request, res: Response) => {
   const { username, password } = req.body;
   try {
     const adminUsername = process.env.ADMIN_USERNAME;
-    const adminPassword = process.env.ADMIN_PASSWORD; 
+    const adminPassword = process.env.ADMIN_PASSWORD;
     if (!adminUsername || !adminPassword) {
-      return res.status(500).json({ error: "Admin credentials not configured" });
+      return res
+        .status(500)
+        .json({ error: "Admin credentials not configured" });
     }
     if (username !== adminUsername || password !== adminPassword) {
       return res.status(401).json({ error: "Invalid admin credentials" });
@@ -71,8 +76,10 @@ export const verifyOtp = async (req: Request, res: Response) => {
   const { phoneNumber, otp } = req.body;
   try {
     const record = await Otp.findOne({ phoneNumber });
-    if (!record) return res.status(404).json({ error: "OTP not found or expired" });
-    if (record.otp !== otp) return res.status(401).json({ error: "Incorrect OTP" });
+    if (!record)
+      return res.status(404).json({ error: "OTP not found or expired" });
+    if (record.otp !== otp)
+      return res.status(401).json({ error: "Incorrect OTP" });
 
     await Otp.deleteOne({ phoneNumber });
     const user = await User.findOne({ phoneNumber });
@@ -93,10 +100,12 @@ export const therapistLogin = async (req: Request, res: Response) => {
   const { username, password } = req.body;
   try {
     const therapist = await Therapist.findOne({ username });
-    if (!therapist) return res.status(404).json({ error: "Therapist not found" });
+    if (!therapist)
+      return res.status(404).json({ error: "Therapist not found" });
 
     const passwordMatch = await bcrypt.compare(password, therapist.password);
-    if (!passwordMatch) return res.status(401).json({ error: "Incorrect password" });
+    if (!passwordMatch)
+      return res.status(401).json({ error: "Incorrect password" });
 
     return res.json({
       message: "Login successful",

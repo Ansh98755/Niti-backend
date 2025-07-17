@@ -213,4 +213,63 @@ export const deleteComment = async (req: Request, res: Response) => {
     return res.status(500).json({ error: err.message });
   }
 };
- 
+
+//Will work on this tomorrow
+export const addLike = async (req: Request, res: Response) => {
+  const { user_id, post_id } = req.body;
+
+  const insertQuery = `INSERT INTO user_likes (user_id, post_id, liked_at)
+                       VALUES (?, ?, toTimestamp(now()));`;
+
+  try {
+    const client = await connectCassandraDB();
+    client.execute(insertQuery, [user_id, post_id], { prepare: true });
+  } catch (err) {
+    console.error("Insert failed:", err);
+  }
+
+  //Guys No need to add a response on this
+  //When connecting with the app it is just give a positive response
+  // Ayush you implement this
+  res.status(204).end();
+};
+export const getLikes = async (req: Request, res: Response) => {
+  const { post_ids } = req.params; // array of post_id
+
+  if (!Array.isArray(post_ids) || post_ids.length === 0) {
+    return res
+      .status(400)
+      .json({ error: "post_ids must be a non-empty array" });
+  }
+  const client = await connectCassandraDB();
+  try {
+    const results: Record<string, number> = {};
+
+    for (const post_id of post_ids) {
+      const query = `SELECT COUNT(*) FROM user_likes WHERE post_id = ?`;
+      const result = await client.execute(query, [post_id], { prepare: true });
+
+      const count = result?.rows?.[0]["count"]?.toInt?.() ?? 0;
+      results[post_id] = count;
+    }
+
+    return res.json({ likes: results });
+  } catch (err) {
+    console.error("Error fetching likes:", err);
+    return res.status(500).json({ error: "Failed to fetch like counts" });
+  }
+};
+export const removeLike = async (req: Request, res: Response) => {
+  const { user_id, post_id } = req.body;
+
+  const deleteQuery = `DELETE FROM user_likes WHERE user_id = ? AND post_id = ?;`;
+
+  try {
+    const client = await connectCassandraDB();
+    client.execute(deleteQuery, [user_id, post_id], { prepare: true });
+  } catch (err) {
+    console.error("Delete failed:", err);
+  }
+
+  res.status(204).end();
+};
