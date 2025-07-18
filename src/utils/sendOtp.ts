@@ -1,16 +1,29 @@
 import axios from "axios";
 
-export async function sendOtp(phoneNumber: string, otp: string, apiKey: string) {
+export async function sendOtp(
+  phoneNumber: string,
+  otp: string,
+  apiKey: string
+) {
+  console.log("API key:", apiKey);
+
   const url = "https://www.fast2sms.com/dev/bulkV2";
   const headers = {
     authorization: apiKey,
-    "Content-Type": "application/json"
+    "Content-Type": "application/x-www-form-urlencoded", // important
   };
-  const data = {
-    variables_values: otp,
+  const formData = new URLSearchParams({
     route: "otp",
-    numbers: phoneNumber
-  };
+    variables_values: otp,
+    numbers: phoneNumber, // string format
+  }).toString();
 
-  return axios.post(url, data, { headers });
+  try {
+    const res = await axios.post(url, formData, { headers });
+    console.log("OTP response:", res.data);
+    return res.data;
+  } catch (err: any) {
+    console.error("OTP send error:", err.response?.data || err.message);
+    throw err;
+  }
 }

@@ -74,3 +74,4 @@ export const getBooking = async (req: Request, res: Response) => {
     if (!booking) return res.status(404).json({ error: "Booking not found" });
     return res.json(booking);
 };
+

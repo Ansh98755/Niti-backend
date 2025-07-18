@@ -5,6 +5,8 @@ import { Therapist } from "../models/Therapist";
 import { User } from "../models/User";
 import { sendOtp } from "../utils/sendOtp";
 import dotenv from "dotenv";
+import { createTherapist } from "./therapistController";
+import { resolveNs } from "dns/promises";
 dotenv.config();
 
 // USER LOGIN (username/password or OTP)
@@ -117,4 +119,81 @@ export const therapistLogin = async (req: Request, res: Response) => {
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
+};
+
+
+
+export const CreateUserProfile = async (req: Request, res: Response) => {
+  const { fullName, password, phoneNumber } = req.body;
+
+  if (!fullName || !password || !phoneNumber) {
+    return res.status(400).json({
+      apiSuccess: 0,
+      resSuccess: 0,
+      message: "All fields are required",
+    });
+  }
+
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const response = await User.create({
+      fullName,
+      password: hashedPassword,
+      phoneNumber,
+      userId:fullName
+    });
+
+    if (!response) {
+      return res.status(400).json({
+        apiSuccess: 0,
+        resSuccess: 0,
+        message: "User creation failed",
+        data:response
+      });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const input = await Otp.create({
+      phoneNumber,
+      otp,
+      createdAt: new Date(),
+    });
+
+    if (input) {
+      const otpSend = await sendOtp(
+        phoneNumber,
+        otp,
+        process.env.FAST2SMS_API_KEY!
+      );
+
+      if (otpSend) {
+        return res.status(200).json({
+          apiSuccess: 1,
+          resSuccess: 1,
+          message: "OTP sent successfully",
+        });
+      } else {
+        return res.status(500).json({
+          apiSuccess: 0,
+          resSuccess: 0,
+          message: "Failed to send OTP",
+          otp:otpSend
+        });
+      }
+    }
+  } catch (err: any) {
+    return res.status(500).json({
+      apiSuccess: 0,
+      resSuccess: 0,
+      error: err,
+    });
+  }
+};
+
+export const createTherapistProfile = async (req: Request, res: Response) => {
+  const { username, password, phoneNumber } = req.body;
+  try {
+  } catch (err: any) {}
 };
