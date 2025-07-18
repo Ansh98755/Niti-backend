@@ -4,6 +4,8 @@ import { Booking } from "../models/Booking";
 import { Feeling } from "../models/Feeling";
 import { Types } from "mongoose";
 import bcrypt from "bcrypt";
+import { connectCassandraDB } from "../config/cassandra";
+import { v4 as uuidv4 } from "uuid";
 
 export const createUser = async (req: Request, res: Response) => {
   try {
@@ -188,5 +190,45 @@ export const getFeeling = async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
+  }
+};
+//CHECK DEBDOOT
+export const newAddFeeling = async (req: Request, res: Response) => {
+  try {
+    const client = await connectCassandraDB();
+    const { user_id, feeling } = req.body;
+
+    const validFeelings = [
+      "Happy",
+      "Sad",
+      "Angry",
+      "Disgusted",
+      "Anxious",
+      "Scared",
+      "Excited",
+      "Loved",
+      "Surprised",
+    ];
+
+    if (!user_id || !feeling || !validFeelings.includes(feeling)) {
+      return res.status(400).end();
+    }
+
+    const timestamp = new Date(); // current time
+    const date = timestamp.toISOString().split("T")[0]; // e.g., '2025-07-18'
+
+    const query = `
+      INSERT INTO user_feelings (user_id, date, timestamp, feeling)
+      VALUES (?, ?, ?, ?)
+    `;
+
+    const params = [user_id, date, timestamp, feeling];
+
+    client.execute(query, params, { prepare: true });
+
+    return res.status(200).end();
+  } catch (error) {
+    console.error("Error adding feeling:", error);
+    return res.status(500).end();
   }
 };

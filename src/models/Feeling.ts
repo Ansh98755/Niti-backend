@@ -18,7 +18,12 @@ export interface IFeeling extends Document {
 }
 
 const FeelingSchema = new Schema<IFeeling>({
-  userId: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+  userId: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    unique: true,
+  },
   feeling: {
     type: String,
     enum: [
@@ -30,11 +35,11 @@ const FeelingSchema = new Schema<IFeeling>({
       "Scared",
       "Excited",
       "Loved",
-      "Surprised"
+      "Surprised",
     ],
-    required: true
+    required: true,
   },
-  updatedAt: { type: Date, default: Date.now }
+  updatedAt: { type: Date, default: Date.now },
 });
 
 export const Feeling = model<IFeeling>("Feeling", FeelingSchema);
