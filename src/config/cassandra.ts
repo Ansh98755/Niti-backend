@@ -12,7 +12,10 @@ export const connectCassandraDB = async (): Promise<Client> => {
   try {
     cassandraClient = new Client({
       cloud: {
-        secureConnectBundle: path.resolve(process.env.SECURE_CONNECT_BUNDLE_PATH),
+        secureConnectBundle: path.resolve(
+          __dirname,
+          "./secure-connect/secure-connect-nexus-erp-cassandra.zip"
+        ),
       },
       credentials: {
         username: process.env.CASSANDRA_USERNAME || "",

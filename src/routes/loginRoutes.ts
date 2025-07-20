@@ -1,8 +1,16 @@
 import { Router } from "express";
-import { userLogin, therapistLogin, userVerifyOtp } from "../controllers/loginController";
+import {
+  userLogin,
+  therapistLogin,
+  verifyOtp,
+  CreateUserProfile,
+} from "../controllers/loginController";
+import { createTherapistProfile } from "../controllers/therapistController";
 
 const router = Router();
 router.post("/userLogin", userLogin);
 router.post("/therapistLogin", therapistLogin);
-router.post("/userVerifyOtp", userVerifyOtp);
+router.post("/userVerifyOtp", verifyOtp);
+router.post("/CreateUserProfile", CreateUserProfile);
+router.post("/createTherapistProfile", createTherapistProfile);
 export default router;

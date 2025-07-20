@@ -1,4 +1,4 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model, Document, Types } from "mongoose";
 
 export interface IFeedBack extends Document { 
     bookingId: Types.ObjectId;
@@ -20,4 +20,4 @@ const FeedBackSchema = new Schema({
     createdAt: { type: Date, default: Date.now } 
 });
 
-export const FeedBack = model<IFeedBack>('FeedBack', FeedBackSchema);
+export const FeedBack = model<IFeedBack>("FeedBack", FeedBackSchema);

@@ -1,4 +1,4 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model, Document, Types } from "mongoose";
 
 export interface IPost extends Document {
   title: string;
@@ -11,19 +11,25 @@ export interface IPost extends Document {
   sharedFrom?: Types.ObjectId;
   commentsEnabled: boolean;
   createdAt: Date;
+  createdBy: String;
+  anonymous: String;
+  userName: String;
 }
 
 const PostSchema = new Schema<IPost>({
   title: { type: String, required: true },
   body: { type: String, required: true },
-  topics: [{ type: String }],
-  hashtags: [{ type: String }],
+  userName: { type: String, require: true },
   posterId: { type: String, required: true },
+  topics: [{ type: String, sparse: true }],
+  hashtags: [{ type: String, sparse: true }],
   isAdminPost: { type: Boolean, default: false },
-  shareable: { type: Boolean, default: false },
-  sharedFrom: { type: Schema.Types.ObjectId, ref: 'Post' },
+  shareable: { type: Boolean, default: true },
+  sharedFrom: { type: Schema.Types.ObjectId, ref: "Post", sparse: true },
   commentsEnabled: { type: Boolean, default: true },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
+  createdBy: { type: String, require: true },
+  anonymous: { type: Boolean, default: false },
 });
 
-export const Post = model<IPost>('Post', PostSchema);
+export const Post = model<IPost>("Post", PostSchema);

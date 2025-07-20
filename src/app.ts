@@ -6,6 +6,8 @@ import postRoutes from "./routes/postRoutes";
 import { connectCassandraDB } from "./config/cassandra";
 import { connectMongoDB } from "./config/mongo";
 import dotenv from "dotenv";
+import loginRouter from "./routes/loginRoutes";
+import wallRouter from "./routes/wallRouters";
 
 dotenv.config();
 connectMongoDB();
@@ -16,6 +18,8 @@ app.use(bodyParser.json());
 app.use("/api", therapistRoutes);
 app.use("/api", bookingRoutes);
 app.use("/api", postRoutes);
+app.use("/api", loginRouter);
+app.use("/api", wallRouter);
 
 const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   console.error(err);
