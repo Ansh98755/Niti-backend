@@ -89,26 +89,6 @@ export const getUserBookings = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err.message });
   }
 };
-export const updateBookings = async (req: Request, res: Response) => {
-  const { page, meetStatus, cancelReason, finished, meetTime, _id } = req.body;
-  try {
-    const pg = parseInt(page) || 0;
-    const query: any = {};
-    if (meetStatus) query.meetStatus = meetStatus;
-    if (cancelReason) query.cancelReason = cancelReason;
-    if (finished) query.finished = finished;
-    if (meetTime) query.meetTime = meetStatus;
-    const bookings = await Booking.findByIdAndUpdate({ _id: _id }, query);
-
-    return res.status(200).json({
-      apiSuccess: 1,
-      resSuccess: 1,
-      data: bookings,
-    });
-  } catch (err: any) {
-    return res.status(400).json({ error: err.message });
-  }
-};
 
 export const updateProfile = async (req: Request, res: Response) => {
   const { userId } = req.params;

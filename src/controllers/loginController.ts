@@ -5,7 +5,7 @@ import { Therapist } from "../models/Therapist";
 import { User } from "../models/User";
 import { sendOtp } from "../utils/sendOtp";
 import dotenv from "dotenv";
-import { createTherapist } from "./therapistController";
+
 import { resolveNs } from "dns/promises";
 dotenv.config();
 
@@ -121,8 +121,6 @@ export const therapistLogin = async (req: Request, res: Response) => {
   }
 };
 
-
-
 export const CreateUserProfile = async (req: Request, res: Response) => {
   const { fullName, password, phoneNumber } = req.body;
 
@@ -141,7 +139,7 @@ export const CreateUserProfile = async (req: Request, res: Response) => {
       fullName,
       password: hashedPassword,
       phoneNumber,
-      userId:fullName
+      userId: fullName,
     });
 
     if (!response) {
@@ -149,7 +147,7 @@ export const CreateUserProfile = async (req: Request, res: Response) => {
         apiSuccess: 0,
         resSuccess: 0,
         message: "User creation failed",
-        data:response
+        data: response,
       });
     }
 
@@ -179,7 +177,7 @@ export const CreateUserProfile = async (req: Request, res: Response) => {
           apiSuccess: 0,
           resSuccess: 0,
           message: "Failed to send OTP",
-          otp:otpSend
+          otp: otpSend,
         });
       }
     }
@@ -192,7 +190,8 @@ export const CreateUserProfile = async (req: Request, res: Response) => {
   }
 };
 
-export const createTherapistProfile = async (req: Request, res: Response) => {
+//will use this late when needed not now
+export const LoginTherapistProfile = async (req: Request, res: Response) => {
   const { username, password, phoneNumber } = req.body;
   try {
   } catch (err: any) {}

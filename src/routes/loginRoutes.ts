@@ -5,10 +5,12 @@ import {
   verifyOtp,
   CreateUserProfile,
 } from "../controllers/loginController";
+import { createTherapistProfile } from "../controllers/therapistController";
 
 const router = Router();
 router.post("/userLogin", userLogin);
 router.post("/therapistLogin", therapistLogin);
 router.post("/userVerifyOtp", verifyOtp);
 router.post("/CreateUserProfile", CreateUserProfile);
+router.post("/createTherapistProfile", createTherapistProfile);
 export default router;
