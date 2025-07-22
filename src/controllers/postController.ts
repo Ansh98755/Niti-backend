@@ -7,11 +7,24 @@ import { v4 as uuidv4 } from "uuid";
 interface AuthenticatedRequest extends Request {
   userId?: string;
 }
+function generatePostID(userId: string): string {
+  const now = new Date();
+  const day = String(now.getDate()).padStart(2, "0");
+  const month = String(now.getMonth() + 1).padStart(2, "0"); // Months are 0-based
+  const year = now.getFullYear();
+  const randomDigits = Math.floor(1000 + Math.random() * 9000); // random 4-digit number
+
+  return `${day}${month}${year}-${userId}-${randomDigits}`;
+}
 export const createPost = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const createdBy = req.userId;
-    const { title, body, posterId, isAdminPost, commentsEnabled, userName } =
+    const { title, body, isAdminPost, commentsEnabled, userName, anonymous } =
       req.body;
+    let posterId;
+    if (createdBy) {
+      posterId = generatePostID(createdBy?.toString());
+    }
 
     const post = await Post.create({
       title,
@@ -21,6 +34,7 @@ export const createPost = async (req: AuthenticatedRequest, res: Response) => {
       createdBy,
       commentsEnabled,
       userName,
+      anonymous,
     });
     if (!post) {
       return res.status(400).json({
@@ -111,7 +125,7 @@ export const addComment = async (req: AuthenticatedRequest, res: Response) => {
     const client = await connectCassandraDB();
     const { postId } = req.params;
     const userId = req.userId;
-    const { comment } = req.body;
+    const { comment, user_name } = req.body;
 
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ error: "Post not found" });
@@ -124,12 +138,12 @@ export const addComment = async (req: AuthenticatedRequest, res: Response) => {
 
     const query = `
       INSERT INTO nexus_admin_erp.post_comments (
-        post_id, comment_id, user_id, comment_text, commented_at
+        post_id, comment_id, user_id, comment_text, user_name,commented_at
       )
-      VALUES (?, ?, ?, ?, toTimestamp(now()))
+      VALUES (?, ?, ?, ?, ?,toTimestamp(now()))
     `;
 
-    const values = [postId, commentId, userId, comment];
+    const values = [postId, commentId, userId, comment, user_name];
 
     const response = await client.execute(query, values, { prepare: true });
 
@@ -147,25 +161,28 @@ export const addComment = async (req: AuthenticatedRequest, res: Response) => {
 export const getComments = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { pageState } = req.query; // this is the "offset" in Cassandra world
+    const { pageState, limit } = req.query;
+
+    const fetchLimit = parseInt(limit as string) || 10;
 
     const query = `SELECT * FROM post_comments WHERE post_id = ?`;
     const client = await connectCassandraDB();
 
     const response = await client.execute(query, [id], {
       prepare: true,
-      fetchSize: 10, // fetch only 10 results at a time
+      fetchSize: fetchLimit,
       pageState: (pageState as string) || undefined,
     });
 
     return res.status(200).json({
       comments: response.rows,
-      nextPageState: response.pageState || null, // pass this to get the next 10
+      nextPageState: response.pageState || null, // send this in the next request
     });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
 };
+
 export const updateComments = async (req: Request, res: Response) => {
   try {
     const { post_id, new_comment, comment_id } = req.body;
