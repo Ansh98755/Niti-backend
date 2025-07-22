@@ -2,20 +2,16 @@ import { Request, Response } from "express";
 import { Post } from "../models/Post";
 import { connectCassandraDB } from "../config/cassandra";
 import { Reaction } from "../models/Reaction";
-import Comment from "../models/Comments";
-import { v4 as uuidv4 } from "uuid";
 
-export const createPost = async (req: Request, res: Response) => {
+import { v4 as uuidv4 } from "uuid";
+interface AuthenticatedRequest extends Request {
+  userId?: string;
+}
+export const createPost = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const {
-      title,
-      body,
-      posterId,
-      isAdminPost,
-      createdBy,
-      commentsEnabled,
-      userName,
-    } = req.body;
+    const createdBy = req.userId;
+    const { title, body, posterId, isAdminPost, commentsEnabled, userName } =
+      req.body;
 
     const post = await Post.create({
       title,
@@ -48,8 +44,9 @@ export const createPost = async (req: Request, res: Response) => {
     });
   }
 };
-export const updatePost = async (req: Request, res: Response) => {
+export const updatePost = async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const createdBy = req.userId;
     const { _id } = req.params;
     const { title, body, commentsEnabled } = req.body;
     const query: any = {};
@@ -57,7 +54,10 @@ export const updatePost = async (req: Request, res: Response) => {
     if (body) query.body = body;
     if (commentsEnabled) query.commentsEnabled = commentsEnabled;
 
-    const post = await Post.findByIdAndUpdate({ _id: _id }, query);
+    const post = await Post.findOneAndUpdate({ _id, createdBy }, query, {
+      new: true,
+    });
+
     if (!post) {
       return res.status(400).json({
         apiSuccess: 0,
@@ -106,13 +106,12 @@ export const sharePost = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err.message });
   }
 };
-export const addComment = async (req: Request, res: Response) => {
+export const addComment = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const client = await connectCassandraDB();
     const { postId } = req.params;
-    const { userId, comment } = req.body;
-
-    console.log(postId, userId, comment);
+    const userId = req.userId;
+    const { comment } = req.body;
 
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ error: "Post not found" });
@@ -326,9 +325,9 @@ export const getPost = async (req: Request, res: Response) => {
 // };
 
 //Will work on this tomorrow
-export const addLike = async (req: Request, res: Response) => {
-  const { user_id, post_id } = req.body;
-
+export const addLike = async (req: AuthenticatedRequest, res: Response) => {
+  const { post_id } = req.body;
+  const user_id = req.userId;
   const insertQuery = `INSERT INTO user_likes (user_id, post_id, liked_at)
                        VALUES (?, ?, toTimestamp(now()));`;
 
@@ -344,14 +343,13 @@ export const addLike = async (req: Request, res: Response) => {
   // Ayush you implement this
   res.status(204).end();
 };
-export const getLikes = async (req: Request, res: Response) => {
-  const { id, user_id } = req.body; // id is array of post_ids
-
-  if (!Array.isArray(id) || id.length === 0 || !user_id) {
-    return res.status(400).json({ error: "post_ids and user_id are required" });
-  }
-
+export const getLikes = async (req: AuthenticatedRequest, res: Response) => {
   const client = await connectCassandraDB();
+  const { id } = req.body;
+  const user_id = req.userId;
+  if (!Array.isArray(id) || id.length === 0 || !user_id) {
+    return res.status(400).json({ error: "post_ids or user_id are not found" });
+  }
 
   try {
     const results: Record<string, { count: number; liked_by_user: boolean }> =
@@ -388,8 +386,9 @@ export const getLikes = async (req: Request, res: Response) => {
   }
 };
 
-export const removeLike = async (req: Request, res: Response) => {
-  const { user_id, post_id } = req.body;
+export const removeLike = async (req: AuthenticatedRequest, res: Response) => {
+  const { post_id } = req.body;
+  const user_id = req.userId;
 
   const deleteQuery = `DELETE FROM user_likes WHERE user_id = ? AND post_id = ?;`;
 

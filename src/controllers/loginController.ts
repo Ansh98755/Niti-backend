@@ -5,51 +5,59 @@ import { Therapist } from "../models/Therapist";
 import { User } from "../models/User";
 import { sendOtp } from "../utils/sendOtp";
 import dotenv from "dotenv";
+import jwt from "jsonwebtoken";
 
-import { resolveNs } from "dns/promises";
 dotenv.config();
 
 // USER LOGIN (username/password or OTP)
+// Will make more changes as we grow for version one this is enough
+// Soumo
 export const userLogin = async (req: Request, res: Response) => {
-  const { type, username, password, phoneNumber } = req.body;
+  const { type, password, phoneNumber } = req.body;
+
   try {
-    // Type 1: Username/password
-    if (type === 1 && username && password) {
-      const user = await User.findOne({ userName: username });
+    if (type === 1 && phoneNumber && password) {
+      const user = await User.findOne({ phoneNumber });
       if (!user) return res.status(404).json({ error: "User not found" });
 
       const passwordMatch = await bcrypt.compare(password, user.password);
       if (!passwordMatch)
         return res.status(401).json({ error: "Incorrect password" });
 
+      const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET!, {
+        expiresIn: "180d",
+      });
+
+      //Ayush this is for my post man test please dont use this process, DO use header to handel cookie
+      //Else look at the middleware I created
+      res.cookie("token", token, {
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 180 * 24 * 60 * 60 * 1000,
+        sameSite: "lax",
+      });
+
       return res.json({
         message: "Login successful",
-        userId: user.userId,
-        userName: user.userName,
+        token, // also return for mobile apps like Flutter
         fullName: user.fullName,
       });
     }
-    // Type 2: OTP login
+
+    // OTP login (type === 2)
     else if (type === 2 && phoneNumber) {
       const user = await User.findOne({ phoneNumber });
       if (!user) return res.status(404).json({ error: "User not found" });
 
-      // Generate OTP
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otp = Math.floor(1000 + Math.random() * 9000).toString();
       await Otp.create({ phoneNumber, otp, createdAt: new Date() });
 
-      // Send OTP using Fast2SMS
-      try {
-        await sendOtp(phoneNumber, otp, process.env.FAST2SMS_API_KEY!);
-        return res.json({ message: "OTP sent successfully" });
-      } catch (err: any) {
-        return res.status(500).json({ error: "Failed to send OTP" });
-      }
-    } else {
-      return res
-        .status(400)
-        .json({ error: "Invalid login type or missing credentials" });
+      await sendOtp(phoneNumber, otp, process.env.FAST2SMS_API_KEY!);
+      return res.json({ message: "OTP sent successfully" });
     }
+
+    return res
+      .status(400)
+      .json({ error: "Invalid login type or missing credentials" });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
@@ -75,7 +83,7 @@ export const adminLogin = async (req: Request, res: Response) => {
 };
 
 export const verifyOtp = async (req: Request, res: Response) => {
-  const { phoneNumber, otp } = req.body;
+  const { phoneNumber, otp, password, fullName } = req.body;
   try {
     const record = await Otp.findOne({ phoneNumber });
     if (!record)
@@ -84,14 +92,24 @@ export const verifyOtp = async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Incorrect OTP" });
 
     await Otp.deleteOne({ phoneNumber });
-    const user = await User.findOne({ phoneNumber });
-    if (!user) return res.status(404).json({ error: "User not found" });
 
-    return res.json({
-      message: "OTP verified successfully",
-      userId: user.userId,
-      userName: user.userName,
-      fullName: user.fullName,
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const response = await User.create({
+      fullName,
+      password: hashedPassword,
+      phoneNumber,
+    });
+
+    if (response) {
+      return res.status(200).json({
+        message: "OTP Verification Successful",
+        Verify: 1,
+      });
+    }
+    return res.status(400).json({
+      message: "OTP Verification Failed, Please try again",
+      Verify: -1,
     });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -120,44 +138,35 @@ export const therapistLogin = async (req: Request, res: Response) => {
     return res.status(500).json({ error: err.message });
   }
 };
+export const verificationProcess = async (req: Request, res: Response) => {
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const { phoneNumber } = req.body;
 
-export const CreateUserProfile = async (req: Request, res: Response) => {
-  const { fullName, password, phoneNumber } = req.body;
-
-  if (!fullName || !password || !phoneNumber) {
-    return res.status(400).json({
+  if (!phoneNumber || phoneNumber.length < 10) {
+    return res.json({
       apiSuccess: 0,
       resSuccess: 0,
-      message: "All fields are required",
+      message:
+        "Phone number length cannot be less than 10. Please check the number you have typed in.",
     });
   }
 
   try {
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const response = await User.create({
-      fullName,
-      password: hashedPassword,
-      phoneNumber,
-      userId: fullName,
-    });
-
-    if (!response) {
-      return res.status(400).json({
-        apiSuccess: 0,
-        resSuccess: 0,
-        message: "User creation failed",
-        data: response,
+    const validate = await User.countDocuments({ phoneNumber: phoneNumber });
+    if (validate > 0) {
+      return res.status(201).json({
+        apiSuccess: 2,
+        resSuccess: 1,
+        message: "User with this phone number already exists please login",
       });
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-    const input = await Otp.create({
-      phoneNumber,
-      otp,
-      createdAt: new Date(),
-    });
+    // Upsert: update if exists, else insert new
+    const input = await Otp.findOneAndUpdate(
+      { phoneNumber },
+      { otp, createdAt: new Date() },
+      { new: true, upsert: true } // new: return the updated doc; upsert: insert if not exists
+    );
 
     if (input) {
       const otpSend = await sendOtp(
@@ -180,15 +189,65 @@ export const CreateUserProfile = async (req: Request, res: Response) => {
           otp: otpSend,
         });
       }
+    } else {
+      return res.json({
+        apiSuccess: 0,
+        resSuccess: 0,
+        message: "Something went wrong",
+      });
     }
-  } catch (err: any) {
+  } catch (error) {
     return res.status(500).json({
       apiSuccess: 0,
       resSuccess: 0,
-      error: err,
+      message: "Something went wrong",
+      error: error instanceof Error ? error.message : String(error),
     });
   }
 };
+
+// export const CreateUserProfile = async (req: Request, res: Response) => {
+//   const { fullName, password, phoneNumber } = req.body;
+
+//   if (!fullName || !password || !phoneNumber) {
+//     return res.status(400).json({
+//       apiSuccess: 0,
+//       resSuccess: 0,
+//       message: "All fields are required",
+//     });
+//   }
+
+//   try {
+//     const hashedPassword = await bcrypt.hash(password, 10);
+
+//     const response = await User.create({
+//       fullName,
+//       password: hashedPassword,
+//       phoneNumber,
+//     });
+
+//     if (!response) {
+//       return res.status(400).json({
+//         apiSuccess: 0,
+//         resSuccess: 0,
+//         message: "User creation failed",
+//         data: response,
+//       });
+//     } else {
+//       return res.status(200).json({
+//         apiSuccess: 1,
+//         resSuccess: 1,
+//         data: response,
+//       });
+//     }
+//   } catch (err: any) {
+//     return res.status(500).json({
+//       apiSuccess: 0,
+//       resSuccess: 0,
+//       error: err,
+//     });
+//   }
+// };
 
 //will use this late when needed not now
 export const LoginTherapistProfile = async (req: Request, res: Response) => {

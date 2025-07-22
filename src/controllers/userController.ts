@@ -5,14 +5,12 @@ import { Feeling } from "../models/Feeling";
 import { Types } from "mongoose";
 import bcrypt from "bcrypt";
 import { connectCassandraDB } from "../config/cassandra";
-import { v4 as uuidv4 } from "uuid";
+
 
 export const createUser = async (req: Request, res: Response) => {
   try {
     const {
-      userId,
       fullName,
-      userName,
       phoneNumber,
       email,
       password,
@@ -26,9 +24,7 @@ export const createUser = async (req: Request, res: Response) => {
     } = req.body;
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
-      userId,
       fullName,
-      userName,
       phoneNumber,
       email,
       password: hashedPassword,
@@ -43,20 +39,20 @@ export const createUser = async (req: Request, res: Response) => {
 
     return res
       .status(201)
-      .json({ userId: user.userId, message: "User created successfully" });
+      .json({ userId: user._id, message: "User created successfully" });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
 };
 
 export const getUser = async (req: Request, res: Response) => {
-  const { userId } = req.params;
+  const { _id } = req.params;
   try {
-    const user = await User.findOne({ userId });
+    const user = await User.findOne({ _id:_id });
     if (!user) return res.status(404).json({ error: "User not found" });
     return res.json({
+      _id:user._id,
       fullName: user.fullName,
-      userName: user.userName,
       phoneNumber: user.phoneNumber,
       email: user.email,
       DOB: user.DOB,

@@ -29,11 +29,9 @@ const BookingSchema = new Schema<IBooking>({
   },
   therapistName: {
     type: String,
-    required: true,
   },
   customerName: {
     type: String,
-    required: true,
   },
   charge: {
     type: Number,

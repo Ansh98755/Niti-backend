@@ -8,6 +8,8 @@ import { connectMongoDB } from "./config/mongo";
 import dotenv from "dotenv";
 import loginRouter from "./routes/loginRoutes";
 import wallRouter from "./routes/wallRouters";
+import { verifyToken } from "./middleware";
+import cookieParser from "cookie-parser";
 
 dotenv.config();
 connectMongoDB();
@@ -15,11 +17,12 @@ connectCassandraDB();
 
 const app = express();
 app.use(bodyParser.json());
-app.use("/api", therapistRoutes);
-app.use("/api", bookingRoutes);
-app.use("/api", postRoutes);
+app.use(cookieParser());
 app.use("/api", loginRouter);
-app.use("/api", wallRouter);
+app.use("/api", verifyToken, therapistRoutes);
+app.use("/api", verifyToken, bookingRoutes);
+app.use("/api", verifyToken, postRoutes);
+app.use("/api", verifyToken, wallRouter);
 
 const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   console.error(err);
