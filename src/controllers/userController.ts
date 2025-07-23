@@ -5,14 +5,12 @@ import { Feeling } from "../models/Feeling";
 import { Types } from "mongoose";
 import bcrypt from "bcrypt";
 import { connectCassandraDB } from "../config/cassandra";
-import { v4 as uuidv4 } from "uuid";
+
 
 export const createUser = async (req: Request, res: Response) => {
   try {
     const {
-      userId,
       fullName,
-      userName,
       phoneNumber,
       email,
       password,
@@ -26,9 +24,7 @@ export const createUser = async (req: Request, res: Response) => {
     } = req.body;
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
-      userId,
       fullName,
-      userName,
       phoneNumber,
       email,
       password: hashedPassword,
@@ -43,20 +39,20 @@ export const createUser = async (req: Request, res: Response) => {
 
     return res
       .status(201)
-      .json({ userId: user.userId, message: "User created successfully" });
+      .json({ userId: user._id, message: "User created successfully" });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
 };
 
 export const getUser = async (req: Request, res: Response) => {
-  const { userId } = req.params;
+  const { _id } = req.params;
   try {
-    const user = await User.findOne({ userId });
+    const user = await User.findOne({ _id:_id });
     if (!user) return res.status(404).json({ error: "User not found" });
     return res.json({
+      _id:user._id,
       fullName: user.fullName,
-      userName: user.userName,
       phoneNumber: user.phoneNumber,
       email: user.email,
       DOB: user.DOB,
@@ -80,26 +76,6 @@ export const getUserBookings = async (req: Request, res: Response) => {
       .sort({ createdAt: -1 })
       .limit(10)
       .skip(pg);
-    return res.status(200).json({
-      apiSuccess: 1,
-      resSuccess: 1,
-      data: bookings,
-    });
-  } catch (err: any) {
-    return res.status(400).json({ error: err.message });
-  }
-};
-export const updateBookings = async (req: Request, res: Response) => {
-  const { page, meetStatus, cancelReason, finished, meetTime, _id } = req.body;
-  try {
-    const pg = parseInt(page) || 0;
-    const query: any = {};
-    if (meetStatus) query.meetStatus = meetStatus;
-    if (cancelReason) query.cancelReason = cancelReason;
-    if (finished) query.finished = finished;
-    if (meetTime) query.meetTime = meetStatus;
-    const bookings = await Booking.findByIdAndUpdate({ _id: _id }, query);
-
     return res.status(200).json({
       apiSuccess: 1,
       resSuccess: 1,

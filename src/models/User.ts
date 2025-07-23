@@ -1,9 +1,9 @@
 import { Schema, model, Document } from "mongoose";
 
 export interface IUser extends Document {
-  userId: string;
+  // userId: string;
   fullName: string;
-  userName: string;
+
   phoneNumber: string;
   email?: string;
   password: string;
@@ -18,9 +18,7 @@ export interface IUser extends Document {
 }
 
 const UserSchema = new Schema<IUser>({
-  userId: { type: String,  unique: true },
   fullName: { type: String, required: true },
-  userName: { type: String,unique:true },
   phoneNumber: { type: String, required: true,unique:true },
   email: { type: String },
   password: { type: String, required: true },
