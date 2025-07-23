@@ -9,7 +9,7 @@ import {
   removeLike,
   getComments,
   deleteComment,
-  updatePost
+  updatePost,
 } from "../controllers/postController";
 
 const router = Router();

@@ -2,20 +2,29 @@ import { Request, Response } from "express";
 import { Post } from "../models/Post";
 import { connectCassandraDB } from "../config/cassandra";
 import { Reaction } from "../models/Reaction";
-import Comment from "../models/Comments";
-import { v4 as uuidv4 } from "uuid";
 
-export const createPost = async (req: Request, res: Response) => {
+import { v4 as uuidv4 } from "uuid";
+interface AuthenticatedRequest extends Request {
+  userId?: string;
+}
+function generatePostID(userId: string): string {
+  const now = new Date();
+  const day = String(now.getDate()).padStart(2, "0");
+  const month = String(now.getMonth() + 1).padStart(2, "0"); // Months are 0-based
+  const year = now.getFullYear();
+  const randomDigits = Math.floor(1000 + Math.random() * 9000); // random 4-digit number
+
+  return `${day}${month}${year}-${userId}-${randomDigits}`;
+}
+export const createPost = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const {
-      title,
-      body,
-      posterId,
-      isAdminPost,
-      createdBy,
-      commentsEnabled,
-      userName,
-    } = req.body;
+    const createdBy = req.userId;
+    const { title, body, isAdminPost, commentsEnabled, userName, anonymous } =
+      req.body;
+    let posterId;
+    if (createdBy) {
+      posterId = generatePostID(createdBy?.toString());
+    }
 
     const post = await Post.create({
       title,
@@ -25,6 +34,7 @@ export const createPost = async (req: Request, res: Response) => {
       createdBy,
       commentsEnabled,
       userName,
+      anonymous,
     });
     if (!post) {
       return res.status(400).json({
@@ -48,8 +58,9 @@ export const createPost = async (req: Request, res: Response) => {
     });
   }
 };
-export const updatePost = async (req: Request, res: Response) => {
+export const updatePost = async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const createdBy = req.userId;
     const { _id } = req.params;
     const { title, body, commentsEnabled } = req.body;
     const query: any = {};
@@ -57,7 +68,10 @@ export const updatePost = async (req: Request, res: Response) => {
     if (body) query.body = body;
     if (commentsEnabled) query.commentsEnabled = commentsEnabled;
 
-    const post = await Post.findByIdAndUpdate({ _id: _id }, query);
+    const post = await Post.findOneAndUpdate({ _id, createdBy }, query, {
+      new: true,
+    });
+
     if (!post) {
       return res.status(400).json({
         apiSuccess: 0,
@@ -106,13 +120,12 @@ export const sharePost = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err.message });
   }
 };
-export const addComment = async (req: Request, res: Response) => {
+export const addComment = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const client = await connectCassandraDB();
     const { postId } = req.params;
-    const { userId, comment } = req.body;
-
-    console.log(postId, userId, comment);
+    const userId = req.userId;
+    const { comment, user_name } = req.body;
 
     const post = await Post.findById(postId);
     if (!post) return res.status(404).json({ error: "Post not found" });
@@ -125,12 +138,12 @@ export const addComment = async (req: Request, res: Response) => {
 
     const query = `
       INSERT INTO nexus_admin_erp.post_comments (
-        post_id, comment_id, user_id, comment_text, commented_at
+        post_id, comment_id, user_id, comment_text, user_name,commented_at
       )
-      VALUES (?, ?, ?, ?, toTimestamp(now()))
+      VALUES (?, ?, ?, ?, ?,toTimestamp(now()))
     `;
 
-    const values = [postId, commentId, userId, comment];
+    const values = [postId, commentId, userId, comment, user_name];
 
     const response = await client.execute(query, values, { prepare: true });
 
@@ -148,25 +161,28 @@ export const addComment = async (req: Request, res: Response) => {
 export const getComments = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { pageState } = req.query; // this is the "offset" in Cassandra world
+    const { pageState, limit } = req.query;
+
+    const fetchLimit = parseInt(limit as string) || 10;
 
     const query = `SELECT * FROM post_comments WHERE post_id = ?`;
     const client = await connectCassandraDB();
 
     const response = await client.execute(query, [id], {
       prepare: true,
-      fetchSize: 10, // fetch only 10 results at a time
+      fetchSize: fetchLimit,
       pageState: (pageState as string) || undefined,
     });
 
     return res.status(200).json({
       comments: response.rows,
-      nextPageState: response.pageState || null, // pass this to get the next 10
+      nextPageState: response.pageState || null, // send this in the next request
     });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }
 };
+
 export const updateComments = async (req: Request, res: Response) => {
   try {
     const { post_id, new_comment, comment_id } = req.body;
@@ -326,9 +342,9 @@ export const getPost = async (req: Request, res: Response) => {
 // };
 
 //Will work on this tomorrow
-export const addLike = async (req: Request, res: Response) => {
-  const { user_id, post_id } = req.body;
-
+export const addLike = async (req: AuthenticatedRequest, res: Response) => {
+  const { post_id } = req.body;
+  const user_id = req.userId;
   const insertQuery = `INSERT INTO user_likes (user_id, post_id, liked_at)
                        VALUES (?, ?, toTimestamp(now()));`;
 
@@ -344,14 +360,13 @@ export const addLike = async (req: Request, res: Response) => {
   // Ayush you implement this
   res.status(204).end();
 };
-export const getLikes = async (req: Request, res: Response) => {
-  const { id, user_id } = req.body; // id is array of post_ids
-
-  if (!Array.isArray(id) || id.length === 0 || !user_id) {
-    return res.status(400).json({ error: "post_ids and user_id are required" });
-  }
-
+export const getLikes = async (req: AuthenticatedRequest, res: Response) => {
   const client = await connectCassandraDB();
+  const { id } = req.body;
+  const user_id = req.userId;
+  if (!Array.isArray(id) || id.length === 0 || !user_id) {
+    return res.status(400).json({ error: "post_ids or user_id are not found" });
+  }
 
   try {
     const results: Record<string, { count: number; liked_by_user: boolean }> =
@@ -388,8 +403,9 @@ export const getLikes = async (req: Request, res: Response) => {
   }
 };
 
-export const removeLike = async (req: Request, res: Response) => {
-  const { user_id, post_id } = req.body;
+export const removeLike = async (req: AuthenticatedRequest, res: Response) => {
+  const { post_id } = req.body;
+  const user_id = req.userId;
 
   const deleteQuery = `DELETE FROM user_likes WHERE user_id = ? AND post_id = ?;`;
 

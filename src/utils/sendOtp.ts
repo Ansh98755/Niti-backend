@@ -14,6 +14,7 @@ export async function sendOtp(
   };
   const formData = new URLSearchParams({
     route: "otp",
+    sender_id: "NITI",
     variables_values: otp,
     numbers: phoneNumber, // string format
   }).toString();

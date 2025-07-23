@@ -4,7 +4,9 @@ import { Booking } from "../models/Booking";
 import { Therapist } from "../models/Therapist";
 import { User } from "../models/User";
 import { getAvailableMeetLink, releaseMeetLink } from "../utils/meetLink";
-
+interface AuthenticatedRequest extends Request {
+  userId?: string;
+}
 export const createBooking = async (req: Request, res: Response) => {
   const { therapistId, customerId, date, time } = req.body;
   try {
@@ -50,13 +52,15 @@ export const createBooking = async (req: Request, res: Response) => {
     return res.status(400).json({ error: err.message });
   }
 };
-export const createBooking2 = async (req: Request, res: Response) => {
+export const createBooking2 = async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
   try {
     const {
       therapistId,
       therapistName,
       customerName,
-      customerId,
       date,
       time,
       meetLink,
@@ -64,7 +68,7 @@ export const createBooking2 = async (req: Request, res: Response) => {
     } = req.body;
 
     const meetTime = new Date(`${date}T${time}:00`);
-
+    const customerId = req.userId;
     const createResponse = await Booking.create({
       therapistId,
       therapistName,
@@ -119,22 +123,26 @@ export const finishBooking = async (req: Request, res: Response) => {
 //Get by Date and by the user id
 //Get by Therapist id and date etc
 //One function for all
-export const getBooking = async (req: Request, res: Response) => {
+export const getBooking = async (req: AuthenticatedRequest, res: Response) => {
   const { id } = req.params;
-  const booking = await Booking.findById(id)
+  const customer_id = req.userId;
+  const booking = await Booking.find({ _id: id, customerId: customer_id })
     .populate("therapistId", "name expertise pictureUrl")
     .populate("customerId", "fullName email phoneNumber")
     .lean();
   if (!booking) return res.status(404).json({ error: "Booking not found" });
   return res.json(booking);
 };
-export const getBookingCondition = async (req: Request, res: Response) => {
+export const getBookingCondition = async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
   try {
     const { therapistId, customerId, date, page } = req.body;
     const query: any = {};
 
     if (therapistId) query.therapistId = therapistId;
-    if (customerId) query.customerId = customerId;
+    if (customerId) query.customerId = req.userId;
 
     if (date) {
       const startDate = new Date(date);
@@ -155,8 +163,8 @@ export const getBookingCondition = async (req: Request, res: Response) => {
       .select(
         "therapistId customerId  charge meetTime meetLink finished meetStatus createdAt"
       )
-      .populate("therapistId", "name")
-      .populate("customerId", "fullName email phoneNumber")
+      .populate("therapistId", "fullname")
+      .populate("customerId", "fullName")
       .lean()
       .limit(10)
       .skip(page || 0);
@@ -193,7 +201,7 @@ export const updateBookings = async (req: Request, res: Response) => {
     if (cancelReason) query.cancelReason = cancelReason;
     if (finished) query.finished = finished;
     if (meetTime) query.meetTime = meetStatus;
-    const bookings = await Booking.findByIdAndUpdate({ _id: _id }, query);
+    const bookings = await Booking.findByIdAndUpdate({ _id: _id }, query,{ new: true });
 
     return res.status(200).json({
       apiSuccess: 1,
