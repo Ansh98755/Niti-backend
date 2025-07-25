@@ -62,7 +62,18 @@ export const userLogin = async (req: Request, res: Response) => {
     return res.status(500).json({ error: err.message });
   }
 };
+export const userLogout = async (req: Request, res: Response) => {
+  try {
+    res.clearCookie("token", {
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+    });
 
+    return res.json({ message: "Logout successful" });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+};  
 export const adminLogin = async (req: Request, res: Response) => {
   const { username, password } = req.body;
   try {

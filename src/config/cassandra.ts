@@ -14,7 +14,7 @@ export const connectCassandraDB = async (): Promise<Client> => {
       cloud: {
         secureConnectBundle: path.resolve(
           __dirname,
-          "./secure-connect/secure-connect-nexus-erp-cassandra.zip"
+          "../config/secure-connect/secure-connect-nexus-erp-cassandra.zip"
         ),
       },
       credentials: {
