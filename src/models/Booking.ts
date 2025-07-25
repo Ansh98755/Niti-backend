@@ -8,12 +8,13 @@ export interface IBooking extends Document {
   charge: number;
   companyCut: number;
   therapistCut: number;
-  meetTime: Date;
+  meetDate: Date;
   meetLink: string;
   finished: boolean;
   meetStatus: "Booked" | "OnGoing" | "Rescheduled" | "Cancelled";
   cancelReason?: string;
   createdAt: Date;
+  meetTime: string;
 }
 
 const BookingSchema = new Schema<IBooking>({
@@ -43,7 +44,7 @@ const BookingSchema = new Schema<IBooking>({
   therapistCut: {
     type: Number,
   },
-  meetTime: {
+  meetDate: {
     type: Date,
     required: true,
   },
@@ -63,6 +64,7 @@ const BookingSchema = new Schema<IBooking>({
   cancelReason: {
     type: String,
   },
+  meetTime: { type: String },
   createdAt: {
     type: Date,
     default: Date.now,
@@ -70,6 +72,6 @@ const BookingSchema = new Schema<IBooking>({
 });
 
 // Index to prevent double booking at same time for same therapist
-BookingSchema.index({ therapistId: 1, meetTime: 1 });
+BookingSchema.index({ therapistId: 1, meetDate: 1 });
 
 export const Booking = model<IBooking>("Booking", BookingSchema);

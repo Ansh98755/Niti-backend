@@ -61,13 +61,15 @@ export const createBooking2 = async (
       therapistId,
       therapistName,
       customerName,
-      date,
-      time,
+      meetDate,
+      meetTime , 
       meetLink,
       charge,
     } = req.body;
 
-    const meetTime = new Date(`${date}T${time}:00`);
+    console.log("What is coming in  body ", req.body);
+    
+    
     const customerId = req.userId;
     const createResponse = await Booking.create({
       therapistId,
@@ -75,6 +77,7 @@ export const createBooking2 = async (
       customerName,
       customerId,
       charge,
+      meetDate,
       meetTime,
       meetLink,
     });
@@ -87,7 +90,7 @@ export const createBooking2 = async (
         message: "Some error occur",
       });
     }
-    return res.status(400).json({
+    return res.status(200).json({
       apiSuccess: 1,
       resSuccess: 1,
       data: createResponse,
@@ -161,7 +164,7 @@ export const getBookingCondition = async (
 
     const bookings = await Booking.find(query)
       .select(
-        "therapistId customerId  charge meetTime meetLink finished meetStatus createdAt"
+        "therapistId customerId  charge meetTime meetLink finished meetStatus meetDate createdAt"
       )
       .populate("therapistId", "fullname")
       .populate("customerId", "fullName")
@@ -193,14 +196,15 @@ export const getBookingCondition = async (
 };
 
 export const updateBookings = async (req: Request, res: Response) => {
-  const { page, meetStatus, cancelReason, finished, meetTime, _id } = req.body;
+  const { page, meetStatus, cancelReason, finished, meetTime, _id,meetDate } = req.body;
   try {
     const pg = parseInt(page) || 0;
     const query: any = {};
     if (meetStatus) query.meetStatus = meetStatus;
     if (cancelReason) query.cancelReason = cancelReason;
     if (finished) query.finished = finished;
-    if (meetTime) query.meetTime = meetStatus;
+    if (meetTime) query.meetTime = meetTime;
+    if (meetDate) query.meetDate = meetDate;
     const bookings = await Booking.findByIdAndUpdate({ _id: _id }, query,{ new: true });
 
     return res.status(200).json({
